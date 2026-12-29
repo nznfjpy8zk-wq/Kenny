@@ -9,12 +9,13 @@ const DAYS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'], FEEL = ['Zwaar', 'Prima
 /* Opslag: alles staat alleen op dit toestel. */
 const KEY = 'rondje.v1', LIVE = 'rondje.live';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const LIST = 'spotify:playlist:4azcgnylr3HlOtjqpQ25yR'; // standaardlijst voor iedereen
 const stored = read(KEY) || {};
 const S = {
   set: { gps: true, voice: true, beep: true, kms: false, ...stored.set },
   custom: { warm: 300, run: 120, walk: 60, reps: 6, cool: 300, ...stored.custom },
   plan: C.cleanPlan(stored.plan),
-  music: C.spotify(stored.music),
+  music: stored.music === '' ? '' : C.spotify(stored.music) || LIST, // leeg = zelf weggehaald
   runs: (stored.runs || []).map(C.cleanRun).filter(Boolean),
 };
 function save() {
@@ -37,7 +38,7 @@ const game = () => G.game(S.runs, today(), sessions());
 const mins = s => (s < 60 ? `${s} sec` : `${C.km(s / 60, 1)} min`);
 const due = s => (s.date < today() ? `Open sinds ${nice(s.date, { weekday: 'long', day: 'numeric', month: 'short' })}` : when(s.date));
 const weekDots = g => `<div class="week">${[0, 1, 2].map(i => `<i class="${i < g.week ? 'on' : ''}">${i < g.week ? check : i + 1}</i>`).join('')}</div>`;
-const musicBtn = c => `<a class="btn ${c}" href="${esc(S.music)}">Open mijn hardlooplijst</a>`;
+const musicBtn = c => `<a class="btn ${c}" href="${esc(S.music)}">Open de hardlooplijst</a>`;
 const stopCard = (g, i) => { const s = G.STOPS[i], past = g.km >= s.km; return `<b>${s.name}</b><span class="soft">${s.km ? `ongeveer ${s.km} km vanaf Amersfoort` : 'je startpunt'}</span><p>${past ? s.text : `Nog ${C.km(s.km - g.km, 1)} km. Loop erheen en Kenny vertelt je meer.`}</p>`; };
 const medal = b => `<li class="${b.got ? 'got' : ''}"><div class="medal">${b.face}</div><b>${b.name}</b><small>${b.got ? 'Binnen' : b.how}</small>${b.got || b.need === 1 ? '' : `<div class="bar"><i style="width:${b.have / b.need * 100}%"></i></div>`}</li>`;
 const len = s => (s.steps ? `${Math.round(C.total(s.steps) / 60)} minuten in totaal` : `${C.km(s.km)} km`);
@@ -282,7 +283,7 @@ const A = {
       <label>Link van je lijst<input id="f-music" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/..."></label><button class="btn">Opslaan</button>${S.music ? '<button type="button" class="btn alt" data-a="nomusic">Lijst weghalen</button>' : ''}<button type="button" class="btn alt" data-a="close">Annuleren</button></form>
       <p class="soft" style="margin-top:16px">Zet je muziek aan voordat je de training start, en ga dan terug naar Kenny.</p>`);
   },
-  nomusic() { S.music = null; save(); sheet.close(); render(); },
+  nomusic() { S.music = ''; save(); sheet.close(); render(); },
   sound() { unlock(); beep(1200, .35); say('Rennen, twee minuten.'); if (!S.set.beep && !S.set.voice) toast('Stem en piepjes staan allebei uit.'); },
   pause() { L.acc = elapsed() * 1000; L.from = null; L.last = null; L.trail = []; gpsOff(); lock?.release?.().catch(() => {}); lock = null; tick(); keep(); },
   resume() { unlock(); L.from = Date.now(); go(); },
@@ -317,7 +318,7 @@ document.addEventListener('change', async e => {
       const d = JSON.parse(await t.files[0].text());
       if (d.app !== 'rondje' || !Array.isArray(d.runs)) throw 0;
       const have = new Set(S.runs.map(r => r.id)), add = d.runs.map(C.cleanRun).filter(r => r && !have.has(r.id));
-      S.runs.push(...add); S.plan ||= C.cleanPlan(d.plan); S.music ||= C.spotify(d.music);
+      S.runs.push(...add); S.plan ||= C.cleanPlan(d.plan); if (!S.music || S.music === LIST) S.music = C.spotify(d.music) || S.music;
       const ok = save(); render(); if (ok) toast(`${add.length} ${add.length === 1 ? 'loopje' : 'loopjes'} teruggezet.`);
     } catch { toast('Dit bestand is geen back-up van Kenny.'); }
     t.value = '';
