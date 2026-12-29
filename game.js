@@ -2,7 +2,7 @@
 (function (root) {
   const C = typeof require !== 'undefined' ? require('./core.js') : root.Core;
   const GOAL = 3; // loopjes per week
-  const LEVELS = ['Starter', 'Aantrekker', 'Doorzetter', 'Stoeptegel', 'Rondjesmaker', 'Bikkel', 'Kilometervreter', 'Asfaltheld', 'Tempomaker', 'Volhouder', 'IJzeren wil', 'Machine', 'Koploper', 'Topvorm', 'Legende'];
+  const LEVELS = ['Starter', 'Opwarmer', 'Doorzetter', 'Buurtbekende', 'Rondjesmaker', 'Bikkel', 'Kilometervreter', 'Asfaltheld', 'Tempomaker', 'Volhouder', 'IJzeren wil', 'Machine', 'Koploper', 'Topvorm', 'Legende'];
   // Afstanden langs de weg, bij benadering.
   const STOPS = [
     [0, 'Amersfoort', 'Hier begint het. Geen weg terug.'],

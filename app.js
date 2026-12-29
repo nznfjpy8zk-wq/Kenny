@@ -14,13 +14,16 @@ const S = {
   set: { gps: true, voice: true, beep: true, kms: false, ...stored.set },
   custom: { warm: 300, run: 120, walk: 60, reps: 6, cool: 300, ...stored.custom },
   plan: C.cleanPlan(stored.plan),
+  music: C.spotify(stored.music),
   runs: (stored.runs || []).map(C.cleanRun).filter(Boolean),
 };
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
   catch { toast('Opslaan lukt niet. Maak een back-up en controleer de ruimte op je telefoon.'); return false; }
 }
-let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 4000); }
+// Een open venster ligt boven alles, dus dan gaat de melding daarin mee.
+const note = $('#toast');
+let tt; function toast(m) { const t = note, d = $('#sheet'); (d.open ? d : document.body).append(t); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 4000); }
 
 /* Schermen */
 let tab = 'home', draft = null;
@@ -34,6 +37,7 @@ const game = () => G.game(S.runs, today(), sessions());
 const mins = s => (s < 60 ? `${s} sec` : `${C.km(s / 60, 1)} min`);
 const due = s => (s.date < today() ? `Open sinds ${nice(s.date, { weekday: 'long', day: 'numeric', month: 'short' })}` : when(s.date));
 const weekDots = g => `<div class="week">${[0, 1, 2].map(i => `<i class="${i < g.week ? 'on' : ''}">${i < g.week ? check : i + 1}</i>`).join('')}</div>`;
+const musicBtn = c => `<a class="btn ${c}" href="${esc(S.music)}">Open mijn hardlooplijst</a>`;
 const stopCard = (g, i) => { const s = G.STOPS[i], past = g.km >= s.km; return `<b>${s.name}</b><span class="soft">${s.km ? `ongeveer ${s.km} km vanaf Amersfoort` : 'je startpunt'}</span><p>${past ? s.text : `Nog ${C.km(s.km - g.km, 1)} km. Loop erheen en Kenny vertelt je meer.`}</p>`; };
 const medal = b => `<li class="${b.got ? 'got' : ''}"><div class="medal">${b.face}</div><b>${b.name}</b><small>${b.got ? 'Binnen' : b.how}</small>${b.got || b.need === 1 ? '' : `<div class="bar"><i style="width:${b.have / b.need * 100}%"></i></div>`}</li>`;
 const len = s => (s.steps ? `${Math.round(C.total(s.steps) / 60)} minuten in totaal` : `${C.km(s.km)} km`);
@@ -88,6 +92,7 @@ const V = {
       <h2>Vrij lopen</h2><button class="btn" data-a="free">Start vrij rondje</button>
       <h2>Intervallen</h2>${f('warm', 'Inwandelen', 60, 0, 1200)}${f('run', 'Rennen', 15, 15, 3600)}${f('walk', 'Wandelen', 15, 0, 1200)}${f('reps', 'Herhalingen', 1, 1, 40)}${f('cool', 'Uitwandelen', 60, 0, 1200)}
       <button class="btn" style="margin-top:16px" data-a="custom">Start intervallen (${C.clock(C.total(C.intervals(c.run, c.walk, c.reps, c)))})</button>
+      <h2>Muziek</h2>${S.music ? `${musicBtn('')}<p style="margin-top:4px"><button class="text" data-a="music">Andere lijst kiezen</button></p>` : '<button class="btn alt" data-a="music">Spotify-lijst instellen</button>'}
       <h2>Tijdens het lopen</h2>${sw('gps', 'GPS', 'Meet afstand, tempo en route. Houd je scherm aan.')}${sw('voice', 'Stem', 'Zegt wanneer je rent of wandelt, en wanneer je op de helft bent.')}${sw('kms', 'Kilometertijden', 'Zegt na elke kilometer je tijd. Alleen met GPS.')}${sw('beep', 'Piepjes', 'Telt de laatste drie seconden af.')}
       <p style="margin-top:8px"><button class="text" data-a="sound">Test het geluid</button></p>`;
   },
@@ -265,13 +270,19 @@ const A = {
   session(d) {
     const s = sessions().find(x => x.key === d.k);
     const parts = s.steps ? `<ul class="list">${[...s.steps.reduce((m, x) => { const k = NAME[x.t] + ' ' + C.clock(x.s); return m.set(k, { x, n: (m.get(k)?.n || 0) + 1 }); }, new Map()).values()].map(({ x, n }) => `<li class="sw"><b>${NAME[x.t]}</b><span>${n > 1 ? `${n} x ` : ''}${C.clock(x.s)}</span></li>`).join('')}</ul>` : `<p>${s.final ? 'Hier heb je voor getraind. Begin rustig en geniet ervan.' : 'Loop in een tempo waarin je nog kunt praten.'}</p>`;
-    open(`<h2>${esc(s.title)}</h2><p class="soft">${s.run ? 'Gedaan' : due(s)} · week ${s.week} · ${len(s)}</p><div class="stack" style="margin-top:16px">${parts}${s.run ? `<button class="btn" data-a="open" data-id="${esc(s.run.id)}">Bekijk je loopje</button>` : `<button class="btn" data-a="startses" data-k="${s.key}">Start training</button><button class="btn alt" data-a="did" data-k="${s.key}">Al gedaan, zelf invullen</button>`}${closeBtn}</div>`);
+    open(`<h2>${esc(s.title)}</h2><p class="soft">${s.run ? 'Gedaan' : due(s)} · week ${s.week} · ${len(s)}</p><div class="stack" style="margin-top:16px">${parts}${s.run ? `<button class="btn" data-a="open" data-id="${esc(s.run.id)}">Bekijk je loopje</button>` : `<button class="btn" data-a="startses" data-k="${s.key}">Start training</button>${S.music ? musicBtn('alt') : ''}<button class="btn alt" data-a="did" data-k="${s.key}">Al gedaan, zelf invullen</button>`}${closeBtn}</div>`);
   },
   startses(d) { const s = sessions().find(x => x.key === d.k); start({ title: s.title, steps: s.steps || null, km: s.km || null, key: s.key }); },
   did(d) { const s = sessions().find(x => x.key === d.k); form(blank({ title: s.title, key: s.key, km: s.km || null, block: s.steps ? Math.max(0, ...s.steps.filter(x => x.t === 'run' || x.t === 'fast').map(x => x.s)) : null, sec: s.steps ? C.total(s.steps) : 0 }), 'Training invullen'); },
   free() { start({}); },
   custom() { const c = S.custom; start({ title: `${c.reps} x ${C.clock(c.run)} rennen`, steps: C.intervals(c.run, c.walk, c.reps, c) }); },
   adj(d) { S.custom[d.k] = Math.min(+d.hi, Math.max(+d.lo, S.custom[d.k] + +d.d)); save(); const y = scrollY; render(); scrollTo(0, y); $(`[data-a=adj][data-k=${d.k}][data-d="${d.d}"]`).focus({ preventScroll: true }); },
+  music() {
+    open(`<h2>Jouw hardlooplijst</h2><p>Open je lijst in Spotify, tik op <b>Delen</b> en dan op <b>Link kopiëren</b>. Plak de link hieronder.</p><form id="musicform" class="stack" style="margin-top:16px">
+      <label>Link van je lijst<input id="f-music" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/..."></label><button class="btn">Opslaan</button>${S.music ? '<button type="button" class="btn alt" data-a="nomusic">Lijst weghalen</button>' : ''}<button type="button" class="btn alt" data-a="close">Annuleren</button></form>
+      <p class="soft" style="margin-top:16px">Zet je muziek aan voordat je de training start, en ga dan terug naar Kenny.</p>`);
+  },
+  nomusic() { S.music = null; save(); sheet.close(); render(); },
   sound() { unlock(); beep(1200, .35); say('Rennen, twee minuten.'); if (!S.set.beep && !S.set.voice) toast('Stem en piepjes staan allebei uit.'); },
   pause() { L.acc = elapsed() * 1000; L.from = null; L.last = null; L.trail = []; gpsOff(); lock?.release?.().catch(() => {}); lock = null; tick(); keep(); },
   resume() { unlock(); L.from = Date.now(); go(); },
@@ -306,7 +317,7 @@ document.addEventListener('change', async e => {
       const d = JSON.parse(await t.files[0].text());
       if (d.app !== 'rondje' || !Array.isArray(d.runs)) throw 0;
       const have = new Set(S.runs.map(r => r.id)), add = d.runs.map(C.cleanRun).filter(r => r && !have.has(r.id));
-      S.runs.push(...add); S.plan ||= C.cleanPlan(d.plan);
+      S.runs.push(...add); S.plan ||= C.cleanPlan(d.plan); S.music ||= C.spotify(d.music);
       const ok = save(); render(); if (ok) toast(`${add.length} ${add.length === 1 ? 'loopje' : 'loopjes'} teruggezet.`);
     } catch { toast('Dit bestand is geen back-up van Kenny.'); }
     t.value = '';
@@ -314,6 +325,12 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('submit', e => {
   e.preventDefault();
+  if (e.target.id === 'musicform') {
+    const m = C.spotify($('#f-music').value);
+    if (!m) return toast('Dit is geen Spotify-link. Kopieer de link via Delen in Spotify.');
+    S.music = m; if (save()) { sheet.close(); render(); toast('Je hardlooplijst staat klaar.'); }
+    return;
+  }
   const v = id => $('#f-' + id).value, sec = Math.round((C.num(v('min')) || 0) * 60 + (C.num(v('sec')) || 0)), typed = C.num(v('km'));
   if (!sec && !typed) return toast('Vul een tijd of een afstand in.');
   const { fresh, ...r } = edit;

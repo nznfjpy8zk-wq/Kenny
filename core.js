@@ -144,6 +144,14 @@
     return days.length === 3 ? { id: String(p.id || 'p').replace(/\W/g, '') || 'p', goal: p.goal, start: p.start, days } : null;
   }
 
-  const api = { iso, fromIso, addDays, monday, clock, km, pace, num, intervals, GOALS, buildPlan, total, stepAt, metres, addPoint, thin, stats, cleanRun, cleanPlan };
+  // Haalt uit geplakte tekst een Spotify-link. Geeft een adres dat de Spotify-app direct opent, of null.
+  function spotify(text) {
+    const s = String(text || ''), m = s.match(/(?:https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(playlist|album|artist|track|show|episode)[/:]([A-Za-z0-9]{10,40})/);
+    if (m) return `spotify:${m[1]}:${m[2]}`;
+    const short = s.match(/https:\/\/spotify\.link\/[A-Za-z0-9]{4,40}/);
+    return short ? short[0] : null;
+  }
+
+  const api = { spotify, iso, fromIso, addDays, monday, clock, km, pace, num, intervals, GOALS, buildPlan, total, stepAt, metres, addPoint, thin, stats, cleanRun, cleanPlan };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);

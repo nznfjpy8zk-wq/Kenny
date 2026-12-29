@@ -116,3 +116,4 @@ dialog::backdrop{background:#0008}dialog h2{margin-top:0}
 .pin .kenny,#l-runner .kenny{width:100%;height:100%}
 .levels{list-style:none;margin:10px 0 0;padding:0}.levels li{display:flex;align-items:center;gap:14px;padding:9px 12px;border-radius:14px;color:var(--soft)}.levels b{flex:1;font-weight:600}.levels span{font-variant-numeric:tabular-nums}
 .levels i{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}.levels .past{color:var(--ink)}.levels .past i{background:var(--fill);border-color:var(--main)}.levels .now{background:var(--main);color:var(--on)}.levels .now b{font-weight:800}.levels .now i{border-color:currentColor}
+a.btn{text-decoration:none;display:grid;place-items:center}
